@@ -4,3 +4,4 @@
     - base
     - firewall
     - docker
+    - app

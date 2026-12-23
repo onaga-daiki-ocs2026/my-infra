@@ -1,0 +1,26 @@
+- name: アプリのフォルダがあること
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0775"
+  loop:
+    - /home/ubuntu/my-infra
+    - /home/ubuntu/my-infra/docker
+
+- name: Composeの設定とCaddyの設定を置く
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../docker/{{ item }}"
+    dest: "/home/ubuntu/my-infra/docker/{{ item }}"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0664"
+  loop:
+    - docker-compose.yml
+    - Caddyfile
+
+- name: コンテナが動いていること
+  community.docker.docker_compose_v2:
+    project_src: /home/ubuntu/my-infra/docker
+    state: present
