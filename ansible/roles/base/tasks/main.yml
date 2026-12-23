@@ -1,0 +1,48 @@
+- name: SSHの守りの設定を置く
+  ansible.builtin.copy:
+    src: 00-hardening.conf
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: restart ssh
+
+- name: unattended-upgradesが入っていること
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: 自動更新の設定を置く
+  ansible.builtin.copy:
+    src: 20auto-upgrades
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: swapファイルを作る（なければ）
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  args:
+    creates: /swapfile
+  register: swapfile_created
+
+- name: swapファイルの権限
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: swapの形式にする（作ったときだけ）
+  ansible.builtin.command: mkswap /swapfile
+  when: swapfile_created.changed
+
+- name: swapを有効にする（作ったときだけ）
+  ansible.builtin.command: swapon /swapfile
+  when: swapfile_created.changed
+
+- name: 起動時にswapを有効にする
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0
