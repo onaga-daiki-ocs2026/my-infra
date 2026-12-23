@@ -1,0 +1,43 @@
+- name: 鍵の置き場所のフォルダがあること
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Docker社の入手元の鍵を置く
+  ansible.builtin.copy:
+    src: docker.asc
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_repo
+
+- name: 入手元を足したときだけ、一覧を更新する
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_repo.changed
+
+- name: Dockerのパッケージが入っていること
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+
+- name: Dockerが動いていて、起動時にも動くこと
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: ubuntuユーザーがdockerグループに入っていること
+  ansible.builtin.user:
+    name: ubuntu
+    groups: docker
+    append: true

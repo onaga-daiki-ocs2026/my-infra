@@ -1,0 +1,54 @@
+- name: ufwとfail2banが入っていること
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+    state: present
+
+- name: 受信を許可するポート
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "22"
+    - "80"
+    - "443"
+
+- name: 受信は拒否が基本
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: 送信は許可が基本
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: 転送は拒否が基本
+  community.general.ufw:
+    direction: routed
+    default: deny
+
+- name: ログの細かさ
+  community.general.ufw:
+    logging: low
+
+- name: ufwを有効にする
+  community.general.ufw:
+    state: enabled
+
+- name: fail2banの設定を置く
+  ansible.builtin.copy:
+    src: jail.local
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart fail2ban
+
+- name: fail2banが動いていて、起動時にも動くこと
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true
